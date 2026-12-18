@@ -27,7 +27,10 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install --only-binary=:all: -r requirements.txt && python -m pip check
+      - name: Install locked requirements
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -m pip check
       - run: ruff check . && ruff format --check .
       - run: python -m peakcast.pipeline --release
       - run: python -m pytest -q
