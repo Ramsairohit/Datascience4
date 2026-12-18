@@ -85,6 +85,11 @@ def records(series, region, target):
     return {d: series[d][idx] for d in history_dates(target) if d in series}
 
 
+def calendar_cycle(day_number):
+    theta = 2 * math.pi * (day_number - 1) / 365.25
+    return math.sin(theta), math.cos(theta)
+
+
 def features(region, target, history):
     """Input dates are local dates. Issue at 10am on D-1 with closed data through D-2."""
     days = history_dates(target)
@@ -102,7 +107,7 @@ def features(region, target, history):
     v = np.array(values)
     scale = v[-7:].mean()
     z = v / scale
-    theta = 2 * math.pi * (target.timetuple().tm_yday - 1) / 365.25
+    sine, cosine = calendar_cycle(target.timetuple().tm_yday)
     x = [z[1 - k] for k in LAGS]
     x.extend(
         [
@@ -112,8 +117,8 @@ def features(region, target, history):
             z[-7:].std(),
             z.std(),
             28 - len(history),
-            math.sin(theta),
-            math.cos(theta),
+            sine,
+            cosine,
         ]
     )
     x.extend(int(i == target.weekday()) for i in range(7))

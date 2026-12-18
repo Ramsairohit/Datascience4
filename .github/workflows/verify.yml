@@ -33,6 +33,15 @@ jobs:
           python -m pip check
       - run: ruff check . && ruff format --check .
       - run: python -m peakcast.pipeline --release
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Verify portable model against every held-out Python forecast
+        run: |
+          python -m peakcast.export
+          node --check web/app.mjs
+          node web/check.mjs
       - run: python -m pytest -q
       - run: docker build -t peakcast:verified .
       - name: Verify container startup, inference and isolation
@@ -50,6 +59,11 @@ jobs:
       - name: Read container logs on failure
         if: failure()
         run: docker logs peakcast || true
+      - name: Package public model and interface
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: historical-replay
@@ -64,6 +78,40 @@ jobs:
           name: verified-image
           retention-days: 1
           path: peakcast.tar.gz
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Release tested model to Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verify published revision and web assets
+        env:
+          PAGE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in {1..24}; do
+            if curl -fsSL --max-time 10 "${PAGE}release.json?sha=${GITHUB_SHA}" | grep -q "${GITHUB_SHA:0:12}"; then
+              curl -fsSL --max-time 15 "${PAGE}model.json?sha=${GITHUB_SHA}" -o model.json
+              python -c "import json,os; m=json.load(open('model.json')); assert m['revision']==os.environ['GITHUB_SHA'][:12]"
+              curl -fsSL --max-time 15 "${PAGE}index.html" | grep -q "PeakCast India"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
 
   publish:
     if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'

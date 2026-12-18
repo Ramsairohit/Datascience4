@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-src 'none'">
+<meta name="description" content="Explore day-ahead peak power forecasts for eight Indian regions, compare actual readings and test custom scenarios locally.">
+<title>PeakCast India · Forecast desk</title>
+<link rel="stylesheet" href="./site.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M1 18H8L14 4L20 28L26 12L31 18H36" stroke="#89ebca" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>PeakCast <span>India</span></a>
+<div class="links"><a href="./replay.html">Backtest</a><a href="https://github.com/Ramsairohit/Datascience4">GitHub ↗</a></div></nav></header>
+<main>
+<div class="eyebrow">POWER SYSTEMS &nbsp; / &nbsp; DAY-AHEAD MODEL</div>
+<h1>Tomorrow’s peak power</h1>
+<p class="lead">Explore a historical date or estimate peak power supplied from your own readings. Calculations stay in this browser.</p>
+<p role="status" id="loading">Loading the verified model…</p><noscript>This forecasting tool requires JavaScript.</noscript>
+<div id="desk" hidden>
+<section class="settings">
+<div class="tabs" role="group" aria-label="Forecast mode"><button id="archive" aria-pressed="true">Historical</button><button id="custom" aria-pressed="false">Custom data</button></div>
+<label>Region<select id="region"></select></label>
+<label>Forecast date<input type="date" id="date" required></label>
+<button id="incident" class="minor">Explore a missed peak</button>
+</section>
+<section id="manual" hidden>
+<label>Enter the 28 daily peaks in MW, oldest first. <span id="dates"></span>
+<textarea id="readings" rows="3" spellcheck="false" maxlength="500" aria-describedby="manualHint"></textarea></label>
+<div class="row"><p id="manualHint">Separate values with commas or spaces. Each must be between 1 and 100,000 MW.</p><button id="run">Run forecast</button></div></section>
+<p id="error" role="alert" hidden></p>
+<div id="results" aria-live="polite">
+<section class="numbers"><div class="hero"><div>Forecast</div><strong id="point"></strong><small id="target"></small></div>
+<div><div>Upper estimate</div><strong id="upper"></strong><small>90% calibration target</small></div>
+<div><div>Baseline</div><strong id="baseline"></strong><small>Mean of D−2 and D−7</small></div>
+<div><div>Recorded peak</div><strong id="actual"></strong><small id="miss"></small></div></section>
+<section class="plot"><div class="row"><h2 id="heading">Recent readings</h2><button class="minor" id="download">Download result ↓</button></div>
+<p id="cutoff"></p>
+<svg id="plot" viewBox="0 0 900 230" role="img" aria-label="Daily peak readings and forecast"></svg>
+<div class="key"><span>Daily readings</span><span>Forecast</span><span>Upper estimate</span></div>
+<div id="note"></div></section>
+</div>
+<section class="quality"><div class="row"><h2>Historical performance</h2><a href="./replay.html">Explore all 2,424 forecasts →</a></div>
+<p id="quality"></p><p>These are estimates of power supplied. Unmet demand is outside the training data. The upper estimate is a historical scenario with variable regional coverage. Use for research and demonstrations only.</p></section>
+</div>
+<footer>Model <a href="./release.json" id="version">release</a> · <a href="https://github.com/Ramsairohit/Datascience4/blob/main/docs/MODEL_CARD.md">Model card</a> · Data from <a href="https://doi.org/10.5281/zenodo.14983362">Hunt &amp; Bloomfield (2025)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cleaned subset and derived forecasts.</footer>
+</main></body></html>
