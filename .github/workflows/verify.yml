@@ -1,0 +1,79 @@
+name: Verify and package PeakCast
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested image to GHCR
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --only-binary=:all: -r requirements.txt && python -m pip check
+      - run: ruff check . && ruff format --check .
+      - run: python -m peakcast.pipeline --release
+      - run: python -m pytest -q
+      - run: docker build -t peakcast:verified .
+      - name: Test packaged service and save image
+        run: |
+          docker run -d --name peakcast --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=512m --cpus=1 --tmpfs /tmp:size=16m,noexec,nosuid -p 127.0.0.1:8000:8000 peakcast:verified
+          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8000/health
+          python -m peakcast.smoke
+          docker inspect --format '{{.Config.User}}' peakcast | grep '^10001:10001$'
+          docker stats --no-stream peakcast
+      - name: Read container logs on failure
+        if: failure()
+        run: docker logs peakcast || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: historical-replay
+          path: reports/
+          retention-days: 3
+      - name: Save tested image for manual publication
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        run: docker save peakcast:verified | gzip > peakcast.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        with:
+          name: verified-image
+          retention-days: 1
+          path: peakcast.tar.gz
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    permissions:
+      packages: write
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-image
+      - name: Push the exact tested image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i peakcast.tar.gz
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag peakcast:verified "$image"
+          docker push "$image"

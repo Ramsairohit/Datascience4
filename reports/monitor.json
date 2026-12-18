@@ -1,0 +1,65 @@
+{
+  "as_of": "2024-04-29",
+  "version": "0790b0514076a33b",
+  "start": "2024-04-01",
+  "end": "2024-04-28",
+  "decision": "OK",
+  "regions": {
+    "Delhi": {
+      "n": 28,
+      "wape_pct": 4.518411278955876,
+      "baseline_wape_pct": 6.490734915869692,
+      "coverage_pct": 96.42857142857143,
+      "alerts": []
+    },
+    "Gujarat": {
+      "n": 28,
+      "wape_pct": 2.4682035340842003,
+      "baseline_wape_pct": 2.972628108132523,
+      "coverage_pct": 89.28571428571429,
+      "alerts": []
+    },
+    "Karnataka": {
+      "n": 28,
+      "wape_pct": 3.667400809351505,
+      "baseline_wape_pct": 4.46642543933809,
+      "coverage_pct": 89.28571428571429,
+      "alerts": []
+    },
+    "Maharashtra": {
+      "n": 28,
+      "wape_pct": 2.850692715129915,
+      "baseline_wape_pct": 3.1245640954107965,
+      "coverage_pct": 89.28571428571429,
+      "alerts": []
+    },
+    "Punjab": {
+      "n": 28,
+      "wape_pct": 6.507788091218893,
+      "baseline_wape_pct": 7.105035684707395,
+      "coverage_pct": 100.0,
+      "alerts": []
+    },
+    "Tamil Nadu": {
+      "n": 28,
+      "wape_pct": 1.8208636769237856,
+      "baseline_wape_pct": 3.158640356929304,
+      "coverage_pct": 100.0,
+      "alerts": []
+    },
+    "Uttar Pradesh": {
+      "n": 28,
+      "wape_pct": 2.654038427525284,
+      "baseline_wape_pct": 4.063351382576341,
+      "coverage_pct": 92.85714285714286,
+      "alerts": []
+    },
+    "West Bengal": {
+      "n": 28,
+      "wape_pct": 5.901780773173326,
+      "baseline_wape_pct": 8.279686081966036,
+      "coverage_pct": 89.28571428571429,
+      "alerts": []
+    }
+  }
+}

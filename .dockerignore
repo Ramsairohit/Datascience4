@@ -1,0 +1,9 @@
+*
+!peakcast/
+!peakcast/**
+!examples/
+!examples/**
+!requirements.txt
+!data/
+!data/**
+**/__pycache__/

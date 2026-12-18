@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PeakCast India | Historical replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122f3a;background:#f3f6f6;font:15px/1.48 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}main,header>div,footer{width:min(1100px,92%);margin:auto}
+header{background:#102f3a;color:#fff;padding:22px 0 30px}header>div:first-child,.row,.legend,.kpi,.values{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:17px;font-weight:700;display:flex;align-items:center;gap:11px}.tag{color:#8fdfcc;font-weight:700;letter-spacing:1.6px;font-size:11px;text-transform:uppercase}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3.6vw,38px);letter-spacing:-1px;margin:23px 0 4px;line-height:1.2}h2{font-size:20px;letter-spacing:-.4px}header p{color:#c6dce2}
+.kpi{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr)}.kpi b{font-size:31px;display:block;line-height:1.22;color:white}.kpi div:nth-child(2) b{color:#89ebca}.kpi span{font-size:13px;color:#c6dce2}
+section{background:white;border:1px solid #d8e1e3;border-radius:12px;margin-top:20px;padding:22px 28px}small,.muted,footer{color:#496572;font-size:13px}
+select,button{font:inherit;color:inherit;cursor:pointer;padding:7px 12px;border-radius:6px;border:1px solid #bdd0d4;background:white;font-weight:600}button:hover,select:hover{background:#e4f9f4}
+.legend{justify-content:flex-start;font-size:13px;gap:21px;margin:16px 0 8px}.legend span:before{content:'';border-top:3px solid var(--c);display:inline-block;width:22px;margin-right:7px;vertical-align:middle}.legend span:nth-child(3):before{border-top-style:dashed}
+#chart{width:100%;display:block;min-height:180px;touch-action:pan-y;cursor:crosshair}#slider{width:calc(100% - 80px);margin:0 14px 8px 66px;accent-color:#007c6b}
+.values{background:#eff6f6;border-radius:7px;padding:12px 15px;margin:8px 0}.values b{display:block;font-size:16px}.values span{font-size:12px;color:#496572}.values button{font-size:13px}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:9px 8px;border-bottom:1px solid #e0e9eb}th{font-size:12px;color:#496572}td:first-child,th:first-child{text-align:left}td button{border:0;padding:3px 6px;background:transparent}tr.selected{background:#eff8f6}
+.scroller{overflow:auto;margin:12px 0}.bar{height:7px;background:#128676;display:inline-block;margin:0 10px 2px 3px;border-radius:4px}.focus{color:#915311;font-weight:600}
+footer{padding:22px 0 38px}a{color:#006e62}#insight{margin-top:9px}#insight strong{color:#975409}
+@media(max-width:690px){.kpi{grid-template-columns:1fr 1fr}section{padding:14px}.legend{gap:8px}.values>*{min-width:42%}#chart{min-height:150px}th,td{padding:7px 5px}.bar{display:none}#slider{width:89%;margin-left:9%}.tag{font-size:10px}.legend{font-size:12px}}
+</style>
+<header><div><div class="brand"><svg width="36" height="27" aria-hidden="true"><path d="M1 19L9 19L15 6L21 24L26 12L35 12" fill="none" stroke="#82ebc6" stroke-width="3" stroke-linejoin="round"/></svg>PeakCast India</div><span class="tag">Historical replay &nbsp; / &nbsp; 8 regions</span></div>
+<div><h1>How close was the day-ahead forecast?</h1><p>Daily peak power supplied &nbsp; · &nbsp; 1 July 2023 to 28 April 2024 &nbsp; · &nbsp; <span id="n"></span> held-out forecasts</p>
+<div class="kpi"><div><b id="wape"></b><span>Model WAPE</span></div><div><b id="gain"></b><span>Relative error reduction</span></div><div><b id="baseline"></b><span>Baseline WAPE</span></div><div><b id="cover"></b><span>Upper estimate coverage</span></div></div></div></header>
+<main><section>
+<div class="row"><div><h2 id="title"></h2><p class="muted">Peak power in MW. Move the slider to inspect a day.</p></div>
+<div><select aria-label="Region" id="region"></select> <select aria-label="Window" id="window"><option value="90">Last 90 days</option><option value="28">Last 28 days</option><option value="303">All 303 days</option></select></div></div>
+<div class="legend"><span style="--c:#18384a">Actual</span><span style="--c:#008674">Forecast</span><span style="--c:#b26a21">Upper estimate</span><label><input id="showbase" type="checkbox"> Show baseline</label></div>
+<svg id="chart" viewBox="0 0 1000 258" role="img" aria-label="Daily recorded peaks, model forecasts and upper estimates"></svg>
+<input type="range" aria-label="Forecast day" min="0" id="slider">
+<div class="values" aria-live="polite"><div><span>Target date</span><b id="day"></b></div><div><span>Actual MW</span><b id="actual"></b></div><div><span>Forecast MW</span><b id="prediction"></b></div><div><span>Upper MW</span><b id="upper"></b></div><div><span>Baseline MW</span><b id="base"></b></div><button id="worst">Largest miss</button></div>
+<p id="insight"></p></section>
+<section><h2>Where did errors concentrate?</h2><p class="muted">Full holdout, 303 days per region. Choose a region to update the chart.</p>
+<div class="scroller"><table><thead><tr><th>Region</th><th>Model WAPE</th><th>Baseline WAPE</th><th>Mean error, absolute</th><th>Upper coverage</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="muted">WAPE divides total absolute error by total observed MW across the selected records. Lower is better. Amber coverage falls below the 90% calibration target. Regional peaks occur at different times and cannot be added to estimate the simultaneous national peak.</p></section>
+<footer><p id="method"></p><p>Source &nbsp; <a href="https://doi.org/10.5281/zenodo.14983362">Hunt &amp; Bloomfield (2025), Zenodo</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Cleaned subset and model estimates. Historical research demo only.</p></footer></main>
+<script>
+const report=__PAYLOAD__, $=id=>document.getElementById(id), num=x=>Math.round(x).toLocaleString('en-IN'), pct=x=>x.toFixed(2)+'%', sum=v=>v.reduce((a,b)=>a+b,0), fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const reg=$('region'), slider=$('slider'), span=$('window'), svg=$('chart');
+for(let [id,val] of Object.entries({n:num(report.score.n),wape:pct(report.score.wape_pct),gain:pct(report.gain),baseline:pct(report.base.wape_pct),cover:pct(report.score.upper_coverage_pct)}))$(id).textContent=val;
+$('method').textContent='Model · '+(report.candidate==='boost'?'Histogram gradient boosting':'Ridge regression')+'. Baseline · '+({blend:'Mean of the last closed day and the same weekday last week',last_week:'Same weekday last week',last_closed:'Last closed day'})[report.baseline]+'. Forecast issued on D-1 with readings through D-2.';
+let rows=[],X,Y;
+const colors=['','#18384a','#008674','#b26a21','#8176b0'];
+for(let [name,data] of Object.entries(report.data)){
+ reg.add(new Option(name,name)); const tr=document.createElement('tr'), err=k=>sum(data.map(r=>Math.abs(r[1]-r[k]))), den=sum(data.map(r=>r[1])), coverage=100*data.filter(r=>r[1]<=r[3]).length/data.length;
+ tr.dataset.region=name;tr.innerHTML='<td><button>'+name+'</button></td><td><span class="bar" style="width:'+Math.round(1200*err(2)/den)+'px"></span>'+pct(100*err(2)/den)+'</td><td>'+pct(100*err(4)/den)+'</td><td>'+num(err(2)/data.length)+' MW</td><td class="'+(coverage<90?'focus':'')+'">'+pct(coverage)+'</td>';
+ tr.querySelector('button').onclick=()=>{reg.value=name;draw();$('title').scrollIntoView({block:'center'})};$('scores').append(tr);
+}
+function draw(keep=false){
+ const name=reg.value;rows=report.data[name].slice(-Number(span.value));$('title').textContent=name+' · '+rows.length+' days';
+ document.querySelectorAll('tbody tr').forEach(t=>t.classList.toggle('selected',t.dataset.region===name));
+ const all=rows.flatMap(r=>r.slice(1)),lo=Math.floor(Math.min(...all)/500)*500-100,hi=Math.ceil(Math.max(...all)/500)*500+100;
+ X=i=>66+917*i/(rows.length-1);Y=v=>218-198*(v-lo)/(hi-lo);
+ let html='<g font-size="14" fill="#526d76" font-family="Segoe UI,Arial">';
+ for(let j=0;j<=4;j++){const v=lo+j*(hi-lo)/4,y=Y(v),i=Math.round((rows.length-1)*j/4);
+ html+='<path d="M66 '+y+' H983" stroke="#dde8ea"/><text x="57" y="'+(y+4)+'" text-anchor="end">'+num(v)+'</text><text x="'+X(i)+'" y="246" text-anchor="'+(j===0?'start':j===4?'end':'middle')+'">'+fmt(rows[i][0]).slice(0,-5)+'</text>'}
+ html+='</g>';for(let k of [4,3,1,2]){if(k===4&&!$('showbase').checked)continue;
+ html+='<polyline fill="none" stroke="'+colors[k]+'" stroke-width="'+(k>=3?1.6:2.3)+'" stroke-linejoin="round" stroke-dasharray="'+(k===3?'6 4':k===4?'2 3':'none')+'" points="'+rows.map((r,i)=>X(i)+','+Y(r[k])).join(' ')+'"/>'}
+ svg.innerHTML=html+'<g id="marker"></g>'; slider.max=rows.length-1;if(!keep)slider.value=rows.length-1;selectDay();
+}
+function selectDay(){
+ const i=+slider.value,r=rows[i];$('day').textContent=fmt(r[0]);['actual','prediction','upper','base'].forEach((id,k)=>$(id).textContent=num(r[k+1]));
+ $('marker').innerHTML='<path d="M'+X(i)+' 10 V222" stroke="#6c828c" stroke-dasharray="2 3"/>'+[1,2,3].map(k=>'<circle cx="'+X(i)+'" cy="'+Y(r[k])+'" r="5" stroke="white" stroke-width="1.5" fill="'+colors[k]+'"/>').join('');
+ $('insight').innerHTML='The forecast was '+num(Math.abs(r[1]-r[2]))+' MW '+(r[1]>r[2]?'below':'above')+' the recorded peak. '+(r[1]>r[3]?'<strong>The peak exceeded the upper estimate by '+num(r[1]-r[3])+' MW.</strong>':'The upper estimate covered the peak.');
+}
+svg.onpointermove=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());slider.value=Math.round((p.x-66)*(rows.length-1)/917);selectDay()};
+slider.oninput=selectDay;reg.onchange=span.onchange=()=>draw();$('showbase').onchange=()=>draw(true);
+$('worst').onclick=()=>{const errors=rows.map(r=>Math.abs(r[1]-r[2]));slider.value=errors.indexOf(Math.max(...errors));selectDay()};
+reg.value='Maharashtra';draw();
+</script></html>

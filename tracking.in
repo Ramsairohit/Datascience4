@@ -1,0 +1,4 @@
+-r requirements.in
+mlflow-skinny==3.10.1
+sqlalchemy==2.1.10
+alembic==1.20.1
