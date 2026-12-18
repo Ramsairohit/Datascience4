@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm AS training
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS training
 ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 WORKDIR /app
 COPY requirements.txt .
@@ -11,7 +11,7 @@ RUN python -m peakcast.pipeline --release && \
     mkdir -p /release && cp -R runs/$(python -c "import json; print(json.load(open('runs/release.json'))['active'])") /release/ && \
     cp runs/release.json /release/ && chmod -R a+rX /release reports examples
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PORT=8000
 WORKDIR /app
 COPY --from=training /usr/local /usr/local

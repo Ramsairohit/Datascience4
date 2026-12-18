@@ -1,6 +1,7 @@
 """Export a read-only client for the model that actually passed the release gate."""
 
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -85,10 +86,18 @@ def build():
     (DEST / "model.json").write_text(
         json.dumps(data, allow_nan=False, separators=(",", ":")), encoding="utf8"
     )
+    checksums = {
+        f: hashlib.sha256((DEST / f).read_bytes()).hexdigest()
+        for f in ["index.html", "app.mjs", "predict.mjs", "site.css", "replay.html", "model.json"]
+    }
     (DEST / "release.json").write_text(
         json.dumps(
             dict(
-                version=version, revision=data["revision"], family=meta["name"], forecast_count=len(rows)
+                version=version,
+                revision=data["revision"],
+                family=meta["name"],
+                forecast_count=len(rows),
+                sha256=checksums,
             )
         ),
         encoding="utf8",

@@ -500,7 +500,7 @@
     "2022": 88,
     "2023": 24
   },
-  "code_sha": "a7902d727fb5ac1a0cf292b3fe5ece45e34ac0d712adbe685428f5a2527500ed",
+  "code_sha": "1611e3ec755a43926cf9b8b31a110cd6e6ea8bdf8043e0a782c603d7ad08a9d7",
   "params": {
     "ridge": {
       "alpha": 10.0
@@ -722,7 +722,7 @@
   },
   "relative_gain_pct": 19.652527662390796,
   "versions": {
-    "baseline": "6a887f1309531d4c",
-    "candidate": "0790b0514076a33b"
+    "baseline": "ed34d9ae81706bab",
+    "candidate": "3b3145b5a2f003f5"
   }
 }

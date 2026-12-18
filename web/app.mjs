@@ -97,6 +97,7 @@ try{
   $('loading').hidden=true;$('desk').hidden=false;show('version',model.version.slice(0,8));
   for(const r of model.regions) $('region').add(new Option(r,r));
   $('region').value='Maharashtra';$('date').min=model.first;$('date').value=model.last;
+  $('date').oninput=invalidate;
   $('region').onchange=$('date').onchange=()=>custom?invalidate():run();
   $('archive').onclick=()=>mode(false);$('custom').onclick=()=>mode(true);
   $('readings').oninput=invalidate;$('run').onclick=run;

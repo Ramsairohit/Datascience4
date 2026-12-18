@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: peakcast-india-ramsairohit
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PEAKCAST_REQUESTS_PER_MINUTE
+        value: "120"
+      - key: PEAKCAST_API_KEY
+        generateValue: true

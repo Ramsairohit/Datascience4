@@ -1,5 +1,23 @@
 # Release and recovery guide
 
+## Public browser deployment
+
+The [forecast desk](https://ramsairohit.github.io/Datascience4/) is a real client-side inference deployment. GitHub Pages serves a numeric tree ensemble and calendar lookup table. The public inputs stay in the browser. No private keys, raw training archive, model pickle or server logs are in the Pages artifact.
+
+CI exports the candidate only after the validation gate passes. The browser implementation is checked on every holdout row, including the baseline and upper estimate. Calendar features are exported from Python to avoid small floating-point differences at split thresholds. Both prediction and dashboard artifacts are generated from the same release in CI. Checked-in reports are a reference run, so binary model identifiers can differ across platforms.
+
+**Deployment check.** Inspect the [release manifest](https://ramsairohit.github.io/Datascience4/release.json) and run `python scripts/check_live.py`. CI additionally compares the manifest against the digest captured before deployment. The check reads the six public assets and compares their hashes. A failure after deployment requires investigation because the new site may already be visible.
+
+**Rollback.** For a bad public release, revert the responsible change on a new branch, review the diff and merge the fix to main. Let the verification workflow rebuild and republish the last working code. Confirm the Git revision in the manifest, check an example and inspect the backtest. The local registry command below applies only to a local serving process.
+
+## FastAPI deployment options
+
+The API uses a per-process rolling request budget of 120 forecasts per minute, configurable with `PEAKCAST_REQUESTS_PER_MINUTE`. The budget is shared by all clients of the process. JSON requests must have a fixed body length of at most 8,192 bytes, unique keys, numeric MW readings from 1 to 100,000 and ISO calendar dates. Invalid requests do not echo payloads. Forecast logs include a request ID, latency, version and response code. Metrics reset on restart.
+
+Set `PEAKCAST_API_KEY` from a secret manager for private deployments. A configured key must be at least 24 characters. Both `/v1/forecast` and `/metrics` then require an Authorization bearer header. The smoke test uses that environment variable when present. Keep the key out of client scripts and Git. The health endpoint and historical example remain public.
+
+The optional [Render blueprint](../render.yaml) specifies Docker, the free plan, a generated key, `/health` and deployment after CI checks. It is separate from GitHub Pages. Verify the free plan and workspace usage before activation. [Free Render services](https://render.com/docs/free) can sleep and their filesystems are ephemeral. Do not rely on them for durable records or an uptime guarantee. For an authenticated service, test the configured URL with `python -m peakcast.smoke --url https://your-service.onrender.com` using the key in the environment.
+
 Run commands from the project root with the development environment active. Use one release writer at a time. The default working store is `runs/`. Set `PEAKCAST_HOME` to an isolated directory for a separate experiment. Local MLflow artifacts can also appear under `mlruns/`.
 
 ## Reproduce the lifecycle
@@ -46,11 +64,11 @@ docker run --rm -p 127.0.0.1:8000:8000 peakcast:local
 
 The build trains and promotes a model inside the training stage. The non-root serving stage carries the fitted model and reports. The host's registry is separate. Roll back a deployed container by restoring its previously tested image digest.
 
-The [GitHub Actions workflow](../.github/workflows/verify.yml) runs lint, formatting, training, tests and a Docker smoke test. An optional manual run on main with the publish input enabled pushes that tested image to GHCR. Standard pushes and pull requests do not publish. Image publication is separate from deploying to a cloud service.
+The [GitHub Actions workflow](../.github/workflows/verify.yml) runs lint, formatting, training, tests, web parity checks and Docker smoke tests. The image runs as UID 10001 under a 512 MiB cap with a read-only filesystem and no Linux capabilities in CI. The second instance checks authentication on a custom port. A manual run on main with the publish input enabled also pushes the tested image to GHCR. Standard main pushes publish only the web application. Pull requests never deploy.
 
 ## Before a live pilot
 
 - Replace the historical file with timestamped observations and a daily job that checks the D−2 watermark. Retain point-in-time revisions, monitor changed input distributions and persist predictions with issue time, model and input hash.
 - Keep a fresh, untouched evaluation period. Replay the incumbent and challenger on the same records. The local registry deliberately rejects incompatible evaluation identifiers.
-- Add protected storage, authenticated service access, rate limits, encrypted transport, tested backups and a monitored deployment. Restrict the model directory to trusted writers. Joblib deserialization can execute code. Checksums detect accidental changes and do not establish who wrote a file.
+- Use protected storage, per-client edge quotas, encrypted transport, tested backups and a monitored deployment. Restrict the model directory to trusted writers. Joblib deserialization can execute code. Checksums detect accidental changes and do not establish who wrote a file.
 - Load-test against a defined latency objective, run a shadow pilot, establish per-region coverage targets with a planner and rehearse an image rollback. Record measured cost and impact only after a real pilot.

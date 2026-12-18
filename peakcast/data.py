@@ -101,8 +101,8 @@ def features(region, target, history):
     for day in days:
         # Only carry older values forward. Never fill a label or a required baseline input.
         value = history[day] if day in history else values[-1]
-        if not math.isfinite(value) or not 0 < value <= 100_000:
-            raise ValueError("Each peak must be finite and between 0 (exclusive) and 100000 MW")
+        if not math.isfinite(value) or not 1 <= value <= 100_000:
+            raise ValueError("Each peak must be finite and between 1 and 100000 MW")
         values.append(value)
     v = np.array(values)
     scale = v[-7:].mean()

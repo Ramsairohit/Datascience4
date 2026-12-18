@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import os
 from pathlib import Path
 
 import httpx
@@ -11,6 +12,8 @@ def smoke(url):
     with httpx.Client(base_url=url, timeout=10, trust_env=False) as client:
         status = client.get("/health").raise_for_status().json()
         request = client.get("/").raise_for_status().json()
+        if key_value := os.getenv("PEAKCAST_API_KEY"):
+            client.headers["Authorization"] = "Bearer " + key_value
         result = client.post("/v1/forecast", json=request).raise_for_status().json()
         with Path("reports/holdout.csv").open() as f:
             record = next(

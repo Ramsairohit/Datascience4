@@ -113,6 +113,64 @@ def test_labels_arrive_later_and_retries_are_safe():
     conn.close()
 
 
+@pytest.fixture()
+def secured_test_app(staged, monkeypatch):
+    root, _ = staged
+    original = registry.load
+    monkeypatch.setattr(registry, "load", lambda: original(root=root))
+    monkeypatch.delenv("PEAKCAST_API_KEY", raising=False)
+    monkeypatch.setenv("PEAKCAST_REQUESTS_PER_MINUTE", "120")
+    return app
+
+
+@pytest.mark.parametrize("reading", [True, "96", 0.5, -55, 100001])
+def test_invalid_readings_not_echoed(secured_test_app, reading):
+    with TestClient(secured_test_app) as client:
+        sample = client.get("/").json()
+        sample["history"][next(iter(sample["history"]))] = reading
+        res = client.post("/v1/forecast", json=sample)
+        assert res.status_code == 422 and "Maharashtra" not in res.text
+        assert res.headers["cache-control"] == "no-store" and len(res.headers["x-request-id"]) == 32
+
+
+def test_http_boundaries(secured_test_app):
+    with TestClient(secured_test_app) as client:
+        url = "/v1/forecast"
+        assert client.post(url, content="text").status_code == 415
+        assert client.post(url, json={"large": "x" * 8300}).status_code == 413
+        hdr = {"content-type": "application/json"}
+        assert client.post(url, content='{"a":0,"a":1}', headers=hdr).status_code == 400
+        assert client.post(url, content='{"region":NaN}', headers=hdr).status_code == 422
+        assert (
+            client.post(url, content="{}", headers={**hdr, "transfer-encoding": "chunked"}).status_code
+            == 411
+        )
+
+
+def test_request_budget(secured_test_app, monkeypatch):
+    monkeypatch.setenv("PEAKCAST_REQUESTS_PER_MINUTE", "1")
+    with TestClient(secured_test_app) as client:
+        sample = client.get("/").json()
+        assert client.post("/v1/forecast", json=sample).status_code == 200
+        assert client.post("/v1/forecast", json=sample).status_code == 429
+        assert client.get("/health").status_code == 200
+
+
+def test_private_mode(secured_test_app, monkeypatch):
+    import secrets
+
+    token = secrets.token_urlsafe(32)
+    monkeypatch.setenv("PEAKCAST_API_KEY", token)
+    with TestClient(secured_test_app) as client:
+        sample = client.get("/").json()
+        assert client.post("/v1/forecast", json=sample).status_code == 401
+        assert client.get("/metrics").status_code == 401
+        hdr = {"Authorization": "Bearer " + token}
+        assert client.post("/v1/forecast", json=sample, headers=hdr).status_code == 200
+        assert client.get("/metrics", headers=hdr).status_code == 200
+        assert client.get("/health").status_code == 200
+
+
 def test_frozen_scorecard():
     with open("reports/evaluation.json") as f:
         report = json.load(f)

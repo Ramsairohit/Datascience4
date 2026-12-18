@@ -1,5 +1,9 @@
 # PeakCast India
 
+[![Build, Docker test and deployment](https://github.com/Ramsairohit/Datascience4/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Ramsairohit/Datascience4/actions/workflows/verify.yml)
+
+**[Run the live forecast](https://ramsairohit.github.io/Datascience4/)** · [Explore the backtest](https://ramsairohit.github.io/Datascience4/replay.html) · [Deployed version](https://ramsairohit.github.io/Datascience4/release.json)
+
 **Forecast tomorrow’s peak power supplied in eight Indian regions. Catch days when a good point forecast still leaves too little headroom.**
 
 At 10 a.m. IST, a planning analyst needs an estimate for tomorrow and a higher scenario for review. PeakCast trains on historical daily peaks, compares five approaches, checks each region, serves a versioned forecast and scores it when the outcome becomes available. This is a historical ML engineering demonstration. No grid operations depend on it.
@@ -20,6 +24,8 @@ At 10 a.m. IST, a planning analyst needs an estimate for tomorrow and a higher s
 [Model card](docs/MODEL_CARD.md) · [Release and recovery](docs/OPERATIONS.md) · [Scored rows](reports/holdout.csv) · [Evaluation](reports/evaluation.json) · [Data attribution](data/README.md)
 
 ## Try the demo
+
+On the live site, select **Explore a missed peak** to investigate Gujarat on 1 September 2023. Choose **Custom data** to enter 28 peak readings, then download a forecast. The site runs the exported model directly in your browser. Custom readings stay on your device. The historical archive ends on 28 April 2024.
 
 Open **[reports/replay.html](reports/replay.html)** from the downloaded folder in a browser. It contains the data and chart code, with no server or external scripts. Choose Gujarat, set **All 303 days**, and select **Largest miss**. The largest absolute miss is an overestimate on 27 November. The largest underestimate occurred on 1 September.
 
@@ -50,6 +56,9 @@ flowchart LR
     E --> G[Calibration and historical replay]
     G --> H[Versioned local registry]
     H --> I[FastAPI]
+    H --> N[Export trees and calendar features]
+    N --> O[Compare all 2424 forecasts in Node]
+    O --> P[GitHub Pages]
     C --> I
     G --> J[SQLite forecasts]
     B --> K[Delayed actuals]
@@ -61,7 +70,23 @@ flowchart LR
 
 - **Batch evidence** lives in `reports/`. The monitor replays the candidate's scored batch. The API exposes separate process counters. Online requests do not enter the historical evaluation.
 - **Deployment** starts on a simple baseline. A release requires explicit promotion and a passing validation decision. The process loads one model on startup. A rollback changes the pointer and needs a restart.
-- **Scope** includes a reproducible local service and a container workflow. A live upstream feed, shared model store, authenticated cloud deployment, live traffic and on-call notifications remain future work.
+- **Public deployment** serves the model, forecast desk and evaluation dashboard on GitHub Pages. The exported artifact contains only numeric model parameters, metadata and the historical replay window. There is no Python server on Pages.
+- **FastAPI** is packaged as a separate Docker service. It supports optional bearer authentication, request limits and process metrics. The included [Render blueprint](render.yaml) targets a free web service with a generated API key. No Render account is needed to use the public browser demo.
+- **Scope** is a portfolio deployment with real inference on a fixed historical model. A live upstream feed, shared release store, ongoing ground-truth collection and an operational owner are required for a grid pilot.
+
+## How a release is verified
+
+The [workflow](.github/workflows/verify.yml) trains from the signed-off data hash, checks the release criteria, runs the tests and compares each browser point forecast, upper estimate and baseline against Python within 0.01 MW. It builds the Docker image and exercises public and private modes on a Linux runner. On main, a passing build deploys the site and checks that the SHA-256 of each published asset matches the tested release.
+
+To reproduce the web build after running the Python pipeline with `--release`, use Node.js 20 or later and Python from the development environment.
+
+```shell
+python -m peakcast.export
+node web/check.mjs
+python -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+Open [the local forecast desk](http://127.0.0.1:8080/). Run `python scripts/check_live.py` separately to check the deployed site.
 
 ## Development setup
 
