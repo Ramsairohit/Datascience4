@@ -35,10 +35,15 @@ jobs:
       - run: python -m peakcast.pipeline --release
       - run: python -m pytest -q
       - run: docker build -t peakcast:verified .
-      - name: Test packaged service and save image
+      - name: Verify container startup, inference and isolation
         run: |
           docker run -d --name peakcast --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=512m --cpus=1 --tmpfs /tmp:size=16m,noexec,nosuid -p 127.0.0.1:8000:8000 peakcast:verified
-          curl --retry 15 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:8000/health
+          for attempt in {1..45}; do
+            test "$(docker inspect --format '{{.State.Running}}' peakcast)" = true
+            if curl --max-time 2 -fs http://127.0.0.1:8000/health; then break; fi
+            sleep 1
+          done
+          curl --max-time 3 -fsS http://127.0.0.1:8000/health
           python -m peakcast.smoke
           docker inspect --format '{{.Config.User}}' peakcast | grep '^10001:10001$'
           docker stats --no-stream peakcast
